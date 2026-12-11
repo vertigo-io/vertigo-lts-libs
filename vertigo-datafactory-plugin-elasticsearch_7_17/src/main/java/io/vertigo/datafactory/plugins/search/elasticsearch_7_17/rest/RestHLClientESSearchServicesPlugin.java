@@ -77,6 +77,7 @@ import io.vertigo.core.util.StringUtil;
 import io.vertigo.datafactory.collections.ListFilter;
 import io.vertigo.datafactory.collections.model.FacetedQueryResult;
 import io.vertigo.datafactory.impl.search.SearchServicesPlugin;
+import io.vertigo.datafactory.plugins.search.elasticsearch_7_17.AsbtractESSearchRequestBuilder;
 import io.vertigo.datafactory.plugins.search.elasticsearch_7_17.ESDocumentCodec;
 import io.vertigo.datafactory.plugins.search.elasticsearch_7_17.IndexType;
 import io.vertigo.datafactory.search.definitions.SearchIndexDefinition;
@@ -117,6 +118,8 @@ public final class RestHLClientESSearchServicesPlugin implements SearchServicesP
 	private final int defaultMaxRows;
 	private final String envIndexPrefix;
 	private final URL configFileUrl;
+	//the fields a user may restrict a search on (field:value) : the fields of the index by default
+	private final Optional<Set<String>> userRestrictionFields;
 	private boolean indexSettingsValid;
 	private final boolean optimizeNumSegment;
 
@@ -136,6 +139,7 @@ public final class RestHLClientESSearchServicesPlugin implements SearchServicesP
 			@ParamValue("rowsPerQuery") final int defaultMaxRows,
 			@ParamValue("config.file") final String configFile,
 			@ParamValue("connectorName") final Optional<String> connectorNameOpt,
+			@ParamValue("userRestrictionFields") final Optional<String> userRestrictionFieldsOpt,
 			@ParamValue("optimizeNumSegment") final Optional<Boolean> optimizeNumSegmentOpt,
 			final List<RestHighLevelElasticSearchConnector> elasticSearchConnectors,
 			final CodecManager codecManager,
@@ -155,6 +159,7 @@ public final class RestHLClientESSearchServicesPlugin implements SearchServicesP
 		//------
 		this.envIndexPrefix = envIndexPrefix;
 		configFileUrl = resourceManager.resolve(configFile);
+		userRestrictionFields = AsbtractESSearchRequestBuilder.parseUserRestrictionFields(userRestrictionFieldsOpt);
 		final String connectorName = connectorNameOpt.orElse("main");
 		elasticSearchConnector = elasticSearchConnectors.stream()
 				.filter(connector -> connectorName.equals(connector.getName()))
@@ -456,7 +461,7 @@ public final class RestHLClientESSearchServicesPlugin implements SearchServicesP
 						"Index settings have changed and are no more compatible, you must recreate your index : stop server, delete your index data folder, restart server and launch indexation job.")
 				.isNotNull(indexDefinition, "SearchIndexDefinition is mandatory");
 		//-----
-		return new ESStatement<>(elasticDocumentCodec, obtainIndexName(indexDefinition), esClient, typeAdapters);
+		return new ESStatement<>(elasticDocumentCodec, obtainIndexName(indexDefinition), esClient, typeAdapters, userRestrictionFields);
 	}
 
 	private static String obtainPkIndexDataType(final SmartTypeDefinition smartTypeDefinition) {

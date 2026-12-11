@@ -23,6 +23,8 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -81,6 +83,7 @@ final class ESStatement<K extends KeyConcept, I extends DataObject> {
 	private final Client esClient;
 	private final ESDocumentCodec esDocumentCodec;
 	private final Map<Class, BasicTypeAdapter> typeAdapters;
+	private final Optional<Set<String>> userRestrictionFields;
 
 	/**
 	 * Constructor.
@@ -88,16 +91,19 @@ final class ESStatement<K extends KeyConcept, I extends DataObject> {
 	 * @param indexName Index name
 	 * @param esClient Client ElasticSearch.
 	 */
-	ESStatement(final ESDocumentCodec esDocumentCodec, final String indexName, final Client esClient, final Map<Class, BasicTypeAdapter> typeAdapters) {
+	ESStatement(final ESDocumentCodec esDocumentCodec, final String indexName, final Client esClient, final Map<Class, BasicTypeAdapter> typeAdapters,
+			final Optional<Set<String>> userRestrictionFields) {
 		Assertion.check().isNotBlank(indexName)
 				.isNotNull(esDocumentCodec)
 				.isNotNull(esClient)
-				.isNotNull(typeAdapters);
+				.isNotNull(typeAdapters)
+				.isNotNull(userRestrictionFields);
 		//-----
 		this.indexName = indexName;
 		this.esClient = esClient;
 		this.esDocumentCodec = esDocumentCodec;
 		this.typeAdapters = typeAdapters;
+		this.userRestrictionFields = userRestrictionFields;
 	}
 
 	/**
@@ -188,7 +194,7 @@ final class ESStatement<K extends KeyConcept, I extends DataObject> {
 			for (final SearchHit searchHit : searchResponse.getHits()) {
 				final String urn = searchHit.getId();
 				final Serializable value = decodeVersionValue(versionField, searchHit.getSourceAsMap().get(versionField.name()));
-				result.put(UID.of(urn), value);
+				result.put(UID.fromURN(urn), value);
 			}
 			return result;
 		} catch (final SearchPhaseExecutionException e) {
@@ -242,6 +248,7 @@ final class ESStatement<K extends KeyConcept, I extends DataObject> {
 		Assertion.check().isNotNull(searchQuery);
 		//-----
 		final ESSearchRequestBuilder builder = new ESSearchRequestBuilder(indexNames, esClient, typeAdapters)
+				.withUserRestrictionFields(userRestrictionFields)
 				.withIndexDtDefinition(indexDtDefinition)
 				.withSearchQuery(searchQuery)
 				.withListState(listState, defaultMaxRows);

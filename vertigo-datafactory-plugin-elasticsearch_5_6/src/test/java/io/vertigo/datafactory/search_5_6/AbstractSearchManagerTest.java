@@ -381,12 +381,9 @@ public abstract class AbstractSearchManagerTest {
 		size = queryWithCriteria("description:#query#", "or");
 		Assertions.assertEquals(0L, size);
 
-		try {
-			size = queryWithCriteria("description:#query#", ": OR ");
-			Assertions.fail("VUserException expected");
-		} catch (final VUserException e) {
-			//ok
-		}
+		//out of the syntax : a text
+		size = queryWithCriteria("description:#query#", ": OR ");
+		Assertions.assertEquals(0L, size);
 
 		//common bad user input are escaped
 		size = queryWithCriteria("description:#query#", " OR ");
@@ -397,8 +394,23 @@ public abstract class AbstractSearchManagerTest {
 		Assertions.assertEquals(0L, size);
 
 		//common bad user input are escaped
+		//*:* is a filter on all the fields : alone, all the documents ; it is always mandatory (the OR next to it leaves with it)
+		size = queryWithCriteria("description:#query#", "*:*");
+		Assertions.assertEquals(itemDataBase.size(), size);
 		size = queryWithCriteria("description:#query#", "error) OR *:*");
-		Assertions.assertEquals(itemDataBase.size(), size); //*:* passe
+		Assertions.assertEquals(0L, size);
+	}
+
+	/**
+	 * Test of a field:value typed by the user : a filter on a field of the index, a text on another field.
+	 */
+	@Test
+	public void testUserRestrictionOnAFieldOfTheIndex() {
+		index(false);
+		long size = queryWithCriteria("description:#query#", "manufacturer:Peugeot");
+		Assertions.assertEquals(itemDataBase.getItemsByManufacturer("peugeot").size(), (int) size);
+		size = queryWithCriteria("description:#query#", "unknownField:Peugeot");
+		Assertions.assertEquals(0L, size);
 	}
 
 	/**

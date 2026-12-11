@@ -3,6 +3,10 @@ Version history
 
 Running 4.5.1-SNAPSHOT - 2027-XX-XX
 ----------------------
+[Migration help](https://github.com/vertigo-io/vertigo/wiki/Vertigo-Migration-Guide#from-450-to-451)
+
+* **[DataFactory][ES7_17][ES5_6] A `field:value` typed by the user is a filter on a field of the index, or on the fields of the new param `userRestrictionFields` of the search plugins, as in vertigo-libs 4.5.1**
+
 more to come :)
 
 
