@@ -169,6 +169,8 @@ final class ESStatement<K extends KeyConcept, I extends DataObject> {
 			final long deleted = response.getDeleted();
 			LOGGER.debug("Removed {} elements", deleted);
 		} catch (final SearchPhaseExecutionException e) {
+			//the user sees a syntax error : the developer sees the query (its query pattern and the criteria of the user)
+			LOGGER.warn("Search query refused by ElasticSearch on {} : {}", indexName, e.getDetailedMessage());
 			final VUserException vue = new VUserException(SearchResource.DATAFACTORY_SEARCH_QUERY_SYNTAX_ERROR);
 			vue.initCause(e);
 			throw vue;
@@ -198,6 +200,8 @@ final class ESStatement<K extends KeyConcept, I extends DataObject> {
 			}
 			return result;
 		} catch (final SearchPhaseExecutionException e) {
+			//the user sees a syntax error : the developer sees the query (its query pattern and the criteria of the user)
+			LOGGER.warn("Search query refused by ElasticSearch on {} : {}", indexName, e.getDetailedMessage());
 			final VUserException vue = new VUserException(SearchResource.DATAFACTORY_SEARCH_QUERY_SYNTAX_ERROR);
 			vue.initCause(e);
 			throw vue;
@@ -268,6 +272,8 @@ final class ESStatement<K extends KeyConcept, I extends DataObject> {
 				vue.initCause(e);
 				throw vue;
 			} else if (errorMessage.contains("Failed to parse query") || errorMessage.contains("type=search_phase_execution_exception")) {
+				//the user sees a syntax error : the developer sees the query (its query pattern and the criteria of the user)
+				LOGGER.warn("Search query refused by ElasticSearch on {} : {}", indexName, e.getDetailedMessage());
 				final VUserException vue = new VUserException(SearchResource.DATAFACTORY_SEARCH_QUERY_SYNTAX_ERROR);
 				vue.initCause(e);
 				throw vue;
