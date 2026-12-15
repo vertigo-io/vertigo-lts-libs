@@ -845,7 +845,7 @@ public final class DslListFilterBuilderTest {
 				{ "+(NOM_NAISSANCE:#+str1# OR NOM:#+str1#) +PRENOM:#+str1# +DATE_MODIFICATION_DEPUIS:[#instant2#!(*) TO *] +DATE_NAISSANCE:#instant1#!(*)", testBeanNull,
 						"+DATE_MODIFICATION_DEPUIS:[\"2015-07-23T12:30:00Z\" TO *] +DATE_NAISSANCE:(*)" }, //13
 				{ "+ITM_ID:#int1# +OPE_STATUS_CODE_NOT_ANALYZED:#str2# PART_NUMBER:#str1#^10 +[PART_NUMBER^10,DESCRIPTION_TRACKIT,COLLECTIONS,FAMILY]:#+str2*#", testBeanMultipleTrackIt,
-						"+OPE_STATUS_CODE_NOT_ANALYZED:(item) +(+(PART_NUMBER:(item*^10) DESCRIPTION_TRACKIT:(item*) COLLECTIONS:(item*) FAMILY:(item*)))" }, //14
+						"+OPE_STATUS_CODE_NOT_ANALYZED:(item) +(+(PART_NUMBER:(item*)^10 DESCRIPTION_TRACKIT:(item*) COLLECTIONS:(item*) FAMILY:(item*)))" }, //14
 				{ "+COM_ID:#str1# +INC_AGENTS_ACTIFS:#str1# +QUA_ID:#str1# +COR_ID:#str1# +COG_ID:#str1# +STR_ID:#str1# +MCL_ID_1:#str1# +MCL_ID_2:#str1# +MCL_ID_3:#str1# +MCL_ID_4:#str1# +MCL_ID_5:#str1# +(LISTE_MCL_ID:#str2#) +MOT_CLE_SUP:#str2# +(DATE_SEANCE:[#date1#!(*) to #date1#!(*)] INC_SEANCES_NULL:#booTrue#)",
 						testBeanNull, "+MOT_CLE_SUP:(Test test2) +(LISTE_MCL_ID:(Test test2)) +(INC_SEANCES_NULL:(true))" //15
 				}
@@ -865,9 +865,9 @@ public final class DslListFilterBuilderTest {
 				{ "+([FIELD_1,FIELD_2]:#query*#)", "Test test2", "+(FIELD_1:(Test* test2*) FIELD_2:(Test* test2*))" }, //3
 				{ "[FIELD_1,FIELD_2]:#+query*#", "Test test2", "(+(FIELD_1:(Test*) FIELD_2:(Test*)) +(FIELD_1:(test2*) FIELD_2:(test2*)))" }, //4
 				{ "[FIELD_1,FIELD_2]:#+query*#^2", "Test test2", "((+(FIELD_1:(Test*) FIELD_2:(Test*)) +(FIELD_1:(test2*) FIELD_2:(test2*)))^2)" }, //5
-				{ "[FIELD_1,FIELD_2^2]:#+query*#", "Test test2", "(+(FIELD_1:(Test*) FIELD_2:(Test*^2)) +(FIELD_1:(test2*) FIELD_2:(test2*^2)))" }, //6
-				{ "[FIELD_1,FIELD_2^2]:#+query*#", "Test ALL:test2", "+((+(FIELD_1:(Test*) FIELD_2:(Test*^2)))) +ALL:(test2)" }, //7
-				{ "[FIELD_1,FIELD_2^2]:#+query*#", "ALL:test2 Test", "+((+(FIELD_1:(Test*) FIELD_2:(Test*^2)))) +ALL:(test2)" }, //8
+				{ "[FIELD_1,FIELD_2^2]:#+query*#", "Test test2", "(+(FIELD_1:(Test*) FIELD_2:(Test*)^2) +(FIELD_1:(test2*) FIELD_2:(test2*)^2))" }, //6
+				{ "[FIELD_1,FIELD_2^2]:#+query*#", "Test ALL:test2", "+((+(FIELD_1:(Test*) FIELD_2:(Test*)^2))) +ALL:(test2)" }, //7
+				{ "[FIELD_1,FIELD_2^2]:#+query*#", "ALL:test2 Test", "+((+(FIELD_1:(Test*) FIELD_2:(Test*)^2))) +ALL:(test2)" }, //8
 				{ "+[FIELD_1,FIELD_2]:(#query#^4 #+query*#^2 #query~2#)", "Test test2",
 						"+((FIELD_1:((Test test2)^4) FIELD_2:((Test test2)^4)) ((+(FIELD_1:(Test*) FIELD_2:(Test*)) +(FIELD_1:(test2*) FIELD_2:(test2*)))^2) (FIELD_1:(Test~2 test2~2) FIELD_2:(Test~2 test2~2)))" }, //9
 				{ "+[FIELD_1 \n\r\t  , \n\r\t  FIELD_2]:(#query#^4 #query*#^2 #query~2#)", "Test test2",
