@@ -19,6 +19,8 @@ package io.vertigo.datafactory.plugins.search.elasticsearch_5_6;
 
 import java.io.IOException;
 import java.util.Collection;
+import java.util.Optional;
+import java.util.Set;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -68,6 +70,7 @@ final class ESStatement<K extends KeyConcept, I extends DataObject> {
 	private final String typeName;
 	private final Client esClient;
 	private final ESDocumentCodec esDocumentCodec;
+	private final Optional<Set<String>> userRestrictionFields;
 
 	/**
 	 * Constructor.
@@ -76,17 +79,20 @@ final class ESStatement<K extends KeyConcept, I extends DataObject> {
 	 * @param typeName Type name in Index
 	 * @param esClient Client ElasticSearch.
 	 */
-	ESStatement(final ESDocumentCodec esDocumentCodec, final String indexName, final String typeName, final Client esClient) {
+	ESStatement(final ESDocumentCodec esDocumentCodec, final String indexName, final String typeName, final Client esClient,
+			final Optional<Set<String>> userRestrictionFields) {
 		Assertion.check()
 				.isNotBlank(indexName)
 				.isNotBlank(typeName)
 				.isNotNull(esDocumentCodec)
-				.isNotNull(esClient);
+				.isNotNull(esClient)
+				.isNotNull(userRestrictionFields);
 		//-----
 		this.indexName = indexName;
 		this.typeName = typeName;
 		this.esClient = esClient;
 		this.esDocumentCodec = esDocumentCodec;
+		this.userRestrictionFields = userRestrictionFields;
 	}
 
 	/**
@@ -155,6 +161,8 @@ final class ESStatement<K extends KeyConcept, I extends DataObject> {
 			final long deleted = response.getDeleted();
 			LOGGER.debug("Removed {} elements", deleted);
 		} catch (final SearchPhaseExecutionException e) {
+			//the user sees a syntax error : the developer sees the query (its query pattern and the criteria of the user)
+			LOGGER.warn("Search query refused by ElasticSearch on {} : {}", indexName, e.getDetailedMessage());
 			final VUserException vue = new VUserException(SearchResource.DATAFACTORY_SEARCH_QUERY_SYNTAX_ERROR);
 			vue.initCause(e);
 			throw vue;
@@ -187,6 +195,7 @@ final class ESStatement<K extends KeyConcept, I extends DataObject> {
 		Assertion.check().isNotNull(searchQuery);
 		//-----
 		final SearchRequestBuilder searchRequestBuilder = new ESSearchRequestBuilder(indexName, typeName, esClient)
+				.withUserRestrictionFields(userRestrictionFields)
 				.withSearchIndexDefinition(indexDefinition)
 				.withSearchQuery(searchQuery)
 				.withListState(listState, defaultMaxRows)
@@ -197,6 +206,8 @@ final class ESStatement<K extends KeyConcept, I extends DataObject> {
 			return new ESFacetedQueryResultBuilder(esDocumentCodec, indexDefinition, queryResponse, searchQuery)
 					.build();
 		} catch (final SearchPhaseExecutionException e) {
+			//the user sees a syntax error : the developer sees the query (its query pattern and the criteria of the user)
+			LOGGER.warn("Search query refused by ElasticSearch on {} : {}", indexName, e.getDetailedMessage());
 			final VUserException vue = new VUserException(SearchResource.DATAFACTORY_SEARCH_QUERY_SYNTAX_ERROR);
 			vue.initCause(e);
 			throw vue;

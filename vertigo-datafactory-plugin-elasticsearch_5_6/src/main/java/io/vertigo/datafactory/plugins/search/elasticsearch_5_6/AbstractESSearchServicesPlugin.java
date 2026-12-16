@@ -21,6 +21,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.Serializable;
 import java.net.URL;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -28,6 +29,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
+import java.util.Optional;
 import java.util.Set;
 
 import org.apache.logging.log4j.LogManager;
@@ -96,6 +98,8 @@ public abstract class AbstractESSearchServicesPlugin implements SearchServicesPl
 	private final Set<String> types = new HashSet<>();
 	private final URL configFileUrl;
 	private boolean indexSettingsValid;
+	//the fields a user may restrict a search on (field:value) : the fields of the index by default
+	private final Optional<Set<String>> userRestrictionFields;
 
 	/**
 	 * Constructor.
@@ -106,12 +110,14 @@ public abstract class AbstractESSearchServicesPlugin implements SearchServicesPl
 	 * @param codecManager Manager de codec
 	 * @param configFile Fichier de configuration des indexs
 	 * @param resourceManager Manager des resources
+	 * @param userRestrictionFieldsOpt the fields a user may restrict a search on, separated by a comma (empty : none ; absent : the fields of the index)
 	 */
 	protected AbstractESSearchServicesPlugin(
 			final String indexNameOrPrefix,
 			final boolean indexNameIsPrefix,
 			final int defaultMaxRows,
 			final String configFile,
+			final Optional<String> userRestrictionFieldsOpt,
 			final CodecManager codecManager,
 			final SmartTypeManager smartTypeManager,
 			final ResourceManager resourceManager) {
@@ -130,6 +136,18 @@ public abstract class AbstractESSearchServicesPlugin implements SearchServicesPl
 		this.indexNameOrPrefix = indexNameOrPrefix.toLowerCase(Locale.ROOT).trim();
 		this.indexNameIsPrefix = indexNameIsPrefix;
 		configFileUrl = resourceManager.resolve(configFile);
+		userRestrictionFields = parseUserRestrictionFields(userRestrictionFieldsOpt);
+	}
+
+	/**
+	 * @param userRestrictionFieldsOpt the param userRestrictionFields of a plugin : the fields separated by a comma (empty : none)
+	 * @return the fields a user may restrict a search on, empty for the fields of the index
+	 */
+	private static Optional<Set<String>> parseUserRestrictionFields(final Optional<String> userRestrictionFieldsOpt) {
+		return userRestrictionFieldsOpt.map(fields -> Arrays.stream(fields.split(","))
+				.map(String::trim)
+				.filter(field -> !field.isEmpty())
+				.collect(Collectors.toSet()));
 	}
 
 	/** {@inheritDoc} */
@@ -336,7 +354,7 @@ public abstract class AbstractESSearchServicesPlugin implements SearchServicesPl
 				.isNotNull(indexDefinition)
 				.isTrue(types.contains(indexDefinition.getName()), "Type {0} hasn't been registered (Registered type: {1}).", indexDefinition.getName(), types);
 		//-----
-		return new ESStatement<>(elasticDocumentCodec, obtainIndexName(indexDefinition), indexDefinition.getName(), esClient);
+		return new ESStatement<>(elasticDocumentCodec, obtainIndexName(indexDefinition), indexDefinition.getName(), esClient, userRestrictionFields);
 	}
 
 	private static String obtainPkIndexDataType(final SmartTypeDefinition smartType) {

@@ -77,12 +77,13 @@ public final class ESEmbeddedSearchServicesPlugin extends AbstractESSearchServic
 			@ParamValue("envIndexIsPrefix") final Optional<Boolean> envIndexIsPrefix,
 			@ParamValue("rowsPerQuery") final int rowsPerQuery,
 			@ParamValue("config.file") final String configFile,
+			@ParamValue("userRestrictionFields") final Optional<String> userRestrictionFieldsOpt,
 			@ParamValue("http.port") final Optional<Integer> httpPortOpt,
 			@ParamValue("transport.tcp.port") final Optional<Integer> transportPortOpt,
 			final CodecManager codecManager,
 			final SmartTypeManager smartTypeManager,
 			final ResourceManager resourceManager) {
-		super(envIndex, envIndexIsPrefix.orElse(false), rowsPerQuery, configFile, codecManager, smartTypeManager, resourceManager);
+		super(envIndex, envIndexIsPrefix.orElse(false), rowsPerQuery, configFile, userRestrictionFieldsOpt, codecManager, smartTypeManager, resourceManager);
 		Assertion.check().isNotBlank(elasticSearchHome);
 		//-----
 		elasticSearchHomeURL = resourceManager.resolve(elasticSearchHome);

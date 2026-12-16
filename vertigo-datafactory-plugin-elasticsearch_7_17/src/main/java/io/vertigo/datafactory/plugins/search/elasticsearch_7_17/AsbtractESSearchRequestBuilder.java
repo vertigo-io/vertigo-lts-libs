@@ -18,6 +18,7 @@
 package io.vertigo.datafactory.plugins.search.elasticsearch_7_17;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -94,6 +95,7 @@ public abstract class AsbtractESSearchRequestBuilder<R, S, T extends AsbtractESS
 	private DtListState myListState;
 	private int myDefaultMaxRows = 10;
 	private boolean myUseHighlight = false;
+	private Optional<Set<String>> myUserRestrictionFields = Optional.empty();
 
 	/**
 	 * @param typeAdapters Mapping to basic type adapter
@@ -102,6 +104,28 @@ public abstract class AsbtractESSearchRequestBuilder<R, S, T extends AsbtractESS
 		Assertion.check().isNotNull(typeAdapters);
 		//-----
 		myTypeAdapters = typeAdapters;
+	}
+
+	/**
+	 * @param userRestrictionFields the fields a user may restrict a search on (field:value), empty for the fields of the index
+	 * @return this builder
+	 */
+	public T withUserRestrictionFields(final Optional<Set<String>> userRestrictionFields) {
+		Assertion.check().isNotNull(userRestrictionFields);
+		//-----
+		myUserRestrictionFields = userRestrictionFields;
+		return (T) this;
+	}
+
+	/**
+	 * @param userRestrictionFieldsOpt the param userRestrictionFields of a plugin : the fields separated by a comma (empty : none)
+	 * @return the fields a user may restrict a search on, empty for the fields of the index
+	 */
+	public static Optional<Set<String>> parseUserRestrictionFields(final Optional<String> userRestrictionFieldsOpt) {
+		return userRestrictionFieldsOpt.map(fields -> Arrays.stream(fields.split(","))
+				.map(String::trim)
+				.filter(field -> !field.isEmpty())
+				.collect(Collectors.toSet()));
 	}
 
 	/**
@@ -159,7 +183,11 @@ public abstract class AsbtractESSearchRequestBuilder<R, S, T extends AsbtractESS
 								"ListState.top = {0} invalid. Can't show more than {1} elements when grouping", myListState.getMaxRows().orElse(null), TOPHITS_SUBAGGREGATION_MAXSIZE));
 		//-----
 		appendListState(mySearchQuery, myListState, myDefaultMaxRows, myIndexDtDefinition, myTypeAdapters);
-		appendSearchQuery(mySearchQuery, getSearchSourceBuilder(), myUseHighlight, myTypeAdapters);
+		//the user may restrict the search (field:value) on the fields of the index, or the ones of the plugin param
+		final Set<String> userRestrictionFields = myUserRestrictionFields.orElseGet(() -> myIndexDtDefinition.getFields().stream()
+				.map(DataField::name)
+				.collect(Collectors.toSet()));
+		appendSearchQuery(mySearchQuery, getSearchSourceBuilder(), myUseHighlight, myTypeAdapters, userRestrictionFields);
 		appendFacetDefinition(mySearchQuery, getSearchSourceBuilder(), myIndexDtDefinition, myListState, myUseHighlight, myTypeAdapters);
 		return getSearchRequest();
 	}
@@ -188,12 +216,13 @@ public abstract class AsbtractESSearchRequestBuilder<R, S, T extends AsbtractESS
 				.order(listState.isSortDesc().get() ? SortOrder.DESC : SortOrder.ASC);
 	}
 
-	private void appendSearchQuery(final SearchQuery searchQuery, final S searchRequestBuilder, final boolean useHighlight, final Map<Class, BasicTypeAdapter> typeAdapters) {
+	private void appendSearchQuery(final SearchQuery searchQuery, final S searchRequestBuilder, final boolean useHighlight, final Map<Class, BasicTypeAdapter> typeAdapters,
+			final Set<String> userRestrictionFields) {
 		final BoolQueryBuilder filterBoolQueryBuilder = QueryBuilders.boolQuery();
 		final BoolQueryBuilder postFilterBoolQueryBuilder = QueryBuilders.boolQuery();
 
 		//on ajoute les critères de la recherche AVEC impact sur le score
-		appendSearchQuery(searchQuery, filterBoolQueryBuilder, typeAdapters);
+		appendSearchQuery(searchQuery, filterBoolQueryBuilder, typeAdapters, userRestrictionFields);
 
 		//on ajoute les filtres de sécurité SANS impact sur le score
 		appendSecurityFilter(searchQuery.getSecurityListFilter(), filterBoolQueryBuilder);
@@ -221,8 +250,9 @@ public abstract class AsbtractESSearchRequestBuilder<R, S, T extends AsbtractESS
 		}
 	}
 
-	private static QueryBuilder appendSearchQuery(final SearchQuery searchQuery, final BoolQueryBuilder filterBoolQueryBuilder, final Map<Class, BasicTypeAdapter> typeAdapters) {
-		final QueryBuilder queryBuilder = translateToQueryBuilder(searchQuery.getListFilter());
+	private static QueryBuilder appendSearchQuery(final SearchQuery searchQuery, final BoolQueryBuilder filterBoolQueryBuilder, final Map<Class, BasicTypeAdapter> typeAdapters,
+			final Set<String> userRestrictionFields) {
+		final QueryBuilder queryBuilder = translateToQueryBuilder(searchQuery.getListFilter(userRestrictionFields));
 		filterBoolQueryBuilder.must(queryBuilder);
 		final Optional<DslGeoExpression> geoExpression = searchQuery.getGeoExpression();
 		if (geoExpression.isPresent()) {

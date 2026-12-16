@@ -21,7 +21,9 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.elasticsearch.action.search.SearchRequestBuilder;
 import org.elasticsearch.action.search.SearchType;
@@ -77,6 +79,7 @@ final class ESSearchRequestBuilder implements Builder<SearchRequestBuilder> {
 	private DtListState myListState;
 	private int myDefaultMaxRows = 10;
 	private boolean useHighlight = false;
+	private Optional<Set<String>> myUserRestrictionFields = Optional.empty();
 
 	/**
 	 * @param indexName Index name (env name)
@@ -94,6 +97,17 @@ final class ESSearchRequestBuilder implements Builder<SearchRequestBuilder> {
 				.setTypes(typeName)
 				.setSearchType(SearchType.QUERY_THEN_FETCH)
 				.setFetchSource(ESDocumentCodec.FULL_RESULT, null);
+	}
+
+	/**
+	 * @param userRestrictionFields the fields a user may restrict a search on (field:value), empty for the fields of the index
+	 * @return this builder
+	 */
+	ESSearchRequestBuilder withUserRestrictionFields(final Optional<Set<String>> userRestrictionFields) {
+		Assertion.check().isNotNull(userRestrictionFields);
+		//-----
+		myUserRestrictionFields = userRestrictionFields;
+		return this;
 	}
 
 	/**
@@ -151,7 +165,11 @@ final class ESSearchRequestBuilder implements Builder<SearchRequestBuilder> {
 								"ListState.top = {0} invalid. Can't show more than {1} elements when grouping", myListState.getMaxRows().orElse(null), TOPHITS_SUBAGGREGATION_MAXSIZE));
 		//-----
 		appendListState();
-		appendSearchQuery(mySearchQuery, searchRequestBuilder, useHighlight);
+		//the user may restrict the search (field:value) on the fields of the index, or the ones of the plugin param
+		final Set<String> userRestrictionFields = myUserRestrictionFields.orElseGet(() -> myIndexDefinition.getIndexDtDefinition().getFields().stream()
+				.map(DataField::name)
+				.collect(Collectors.toSet()));
+		appendSearchQuery(mySearchQuery, searchRequestBuilder, useHighlight, userRestrictionFields);
 		appendFacetDefinition(mySearchQuery, searchRequestBuilder, myIndexDefinition, myListState, useHighlight);
 		return searchRequestBuilder;
 	}
@@ -177,12 +195,13 @@ final class ESSearchRequestBuilder implements Builder<SearchRequestBuilder> {
 				.order(myListState.isSortDesc().get() ? SortOrder.DESC : SortOrder.ASC);
 	}
 
-	private static void appendSearchQuery(final SearchQuery searchQuery, final SearchRequestBuilder searchRequestBuilder, final boolean useHighlight) {
+	private static void appendSearchQuery(final SearchQuery searchQuery, final SearchRequestBuilder searchRequestBuilder, final boolean useHighlight,
+			final Set<String> userRestrictionFields) {
 		final BoolQueryBuilder filterBoolQueryBuilder = QueryBuilders.boolQuery();
 		final BoolQueryBuilder postFilterBoolQueryBuilder = QueryBuilders.boolQuery();
 
 		//on ajoute les critères de la recherche AVEC impact sur le score
-		final QueryBuilder queryBuilder = appendSearchQuery(searchQuery, filterBoolQueryBuilder);
+		final QueryBuilder queryBuilder = appendSearchQuery(searchQuery, filterBoolQueryBuilder, userRestrictionFields);
 
 		//on ajoute les filtres de sécurité SANS impact sur le score
 		appendSecurityFilter(searchQuery.getSecurityListFilter(), filterBoolQueryBuilder);
@@ -206,8 +225,8 @@ final class ESSearchRequestBuilder implements Builder<SearchRequestBuilder> {
 		}
 	}
 
-	private static QueryBuilder appendSearchQuery(final SearchQuery searchQuery, final BoolQueryBuilder filterBoolQueryBuilder) {
-		final QueryBuilder queryBuilder = translateToQueryBuilder(searchQuery.getListFilter());
+	private static QueryBuilder appendSearchQuery(final SearchQuery searchQuery, final BoolQueryBuilder filterBoolQueryBuilder, final Set<String> userRestrictionFields) {
+		final QueryBuilder queryBuilder = translateToQueryBuilder(searchQuery.getListFilter(userRestrictionFields));
 		filterBoolQueryBuilder.must(queryBuilder);
 		return queryBuilder;
 	}

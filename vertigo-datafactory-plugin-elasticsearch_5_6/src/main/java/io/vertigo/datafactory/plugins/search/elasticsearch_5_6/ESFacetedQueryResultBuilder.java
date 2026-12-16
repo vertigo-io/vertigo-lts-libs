@@ -250,19 +250,19 @@ final class ESFacetedQueryResultBuilder<I extends DataObject> implements Builder
 	private static FacetValue createFacetTermValue(final Bucket value, final FacetDefinition facetDefinition) {
 		final String valueAsString = value.getKeyAsString();
 		final String term;
-		final String query;
+		final ListFilter listFilter;
 		if (!StringUtil.isBlank(valueAsString)) {
 			term = valueAsString;
 		} else {
 			term = EMPTY_TERM;
 		}
 		if (valueAsString != null) {
-			query = facetDefinition.getDataField().name() + ":\"" + valueAsString + "\"";
+			listFilter = ListFilter.ofTerm(facetDefinition.getDataField().name(), valueAsString);
 		} else {
-			query = "!_exists_:" + facetDefinition.getDataField().name(); //only for null value, empty ones use FIELD:""
+			listFilter = ListFilter.of("!_exists_:" + facetDefinition.getDataField().name()); //only for null value, empty ones use FIELD:""
 		}
 
-		return new FacetValue(term, ListFilter.of(query), LocaleMessageText.of(term));
+		return new FacetValue(term, listFilter, LocaleMessageText.of(term));
 
 	}
 

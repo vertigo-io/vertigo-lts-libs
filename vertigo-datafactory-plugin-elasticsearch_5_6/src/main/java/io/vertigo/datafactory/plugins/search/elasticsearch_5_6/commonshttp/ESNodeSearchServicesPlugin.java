@@ -72,11 +72,12 @@ public final class ESNodeSearchServicesPlugin extends AbstractESSearchServicesPl
 			@ParamValue("rowsPerQuery") final int rowsPerQuery,
 			@ParamValue("cluster.name") final String clusterName,
 			@ParamValue("config.file") final String configFile,
+			@ParamValue("userRestrictionFields") final Optional<String> userRestrictionFieldsOpt,
 			@ParamValue("node.name") final Optional<String> nodeNameOpt,
 			final CodecManager codecManager,
 			final SmartTypeManager smartTypeManager,
 			final ResourceManager resourceManager) {
-		super(envIndex, envIndexIsPrefix.orElse(false), rowsPerQuery, configFile, codecManager, smartTypeManager, resourceManager);
+		super(envIndex, envIndexIsPrefix.orElse(false), rowsPerQuery, configFile, userRestrictionFieldsOpt, codecManager, smartTypeManager, resourceManager);
 		Assertion.check().isNotBlank(serversNamesStr,
 				"Il faut définir les urls des serveurs ElasticSearch (ex : host1:3889,host2:3889). Séparateur : ','")
 				.isFalse(serversNamesStr.contains(";"),

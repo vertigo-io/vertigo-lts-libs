@@ -72,6 +72,7 @@ import io.vertigo.core.util.StringUtil;
 import io.vertigo.datafactory.collections.ListFilter;
 import io.vertigo.datafactory.collections.model.FacetedQueryResult;
 import io.vertigo.datafactory.impl.search.SearchServicesPlugin;
+import io.vertigo.datafactory.plugins.search.elasticsearch_7_17.AsbtractESSearchRequestBuilder;
 import io.vertigo.datafactory.plugins.search.elasticsearch_7_17.ESDocumentCodec;
 import io.vertigo.datafactory.plugins.search.elasticsearch_7_17.IndexType;
 import io.vertigo.datafactory.search.definitions.SearchIndexDefinition;
@@ -113,6 +114,8 @@ public final class ClientESSearchServicesPlugin implements SearchServicesPlugin,
 	private final String envIndexPrefix;
 	private final Set<String> types = new HashSet<>();
 	private final URL configFileUrl;
+	//the fields a user may restrict a search on (field:value) : the fields of the index by default
+	private final Optional<Set<String>> userRestrictionFields;
 	private boolean indexSettingsValid;
 	private final boolean optimizeNumSegment;
 
@@ -131,6 +134,7 @@ public final class ClientESSearchServicesPlugin implements SearchServicesPlugin,
 			@ParamValue("rowsPerQuery") final int defaultMaxRows,
 			@ParamValue("config.file") final String configFile,
 			@ParamValue("connectorName") final Optional<String> connectorNameOpt,
+			@ParamValue("userRestrictionFields") final Optional<String> userRestrictionFieldsOpt,
 			@ParamValue("optimizeNumSegment") final Optional<Boolean> optimizeNumSegmentOpt,
 			final List<ElasticSearchConnector> elasticSearchConnectors,
 			final CodecManager codecManager,
@@ -150,6 +154,7 @@ public final class ClientESSearchServicesPlugin implements SearchServicesPlugin,
 		//------
 		this.envIndexPrefix = envIndexPrefix;
 		configFileUrl = resourceManager.resolve(configFile);
+		userRestrictionFields = AsbtractESSearchRequestBuilder.parseUserRestrictionFields(userRestrictionFieldsOpt);
 		final String connectorName = connectorNameOpt.orElse("main");
 		elasticSearchConnector = elasticSearchConnectors.stream()
 				.filter(connector -> connectorName.equals(connector.getName()))
@@ -465,7 +470,7 @@ public final class ClientESSearchServicesPlugin implements SearchServicesPlugin,
 				.isNotNull(indexDefinition)
 				.isTrue(types.contains(indexDefinition.getName()), "Type {0} hasn't been registered (Registered type: {1}).", indexDefinition.getName(), types);
 		//-----
-		return new ESStatement<>(elasticDocumentCodec, obtainIndexName(indexDefinition), esClient, typeAdapters);
+		return new ESStatement<>(elasticDocumentCodec, obtainIndexName(indexDefinition), esClient, typeAdapters, userRestrictionFields);
 	}
 
 	private static String obtainPkIndexDataType(final SmartTypeDefinition smartTypeDefinition) {
