@@ -143,11 +143,11 @@ public abstract class AbstractESSearchServicesPlugin implements SearchServicesPl
 	 * @param userRestrictionFieldsOpt the param userRestrictionFields of a plugin : the fields separated by a comma (empty : none)
 	 * @return the fields a user may restrict a search on, empty for the fields of the index
 	 */
-	private static Optional<Set<String>> parseUserRestrictionFields(final Optional<String> userRestrictionFieldsOpt) {
+	static Optional<Set<String>> parseUserRestrictionFields(final Optional<String> userRestrictionFieldsOpt) {
 		return userRestrictionFieldsOpt.map(fields -> Arrays.stream(fields.split(","))
 				.map(String::trim)
 				.filter(field -> !field.isEmpty())
-				.collect(Collectors.toSet()));
+				.collect(Collectors.toUnmodifiableSet()));
 	}
 
 	/** {@inheritDoc} */

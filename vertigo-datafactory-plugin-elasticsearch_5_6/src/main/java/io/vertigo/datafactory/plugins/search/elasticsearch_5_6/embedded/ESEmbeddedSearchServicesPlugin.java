@@ -69,6 +69,7 @@ public final class ESEmbeddedSearchServicesPlugin extends AbstractESSearchServic
 	 * @param codecManager Manager des codecs
 	 * @param resourceManager Manager d'accès aux ressources
 	 * @param configFile Fichier de configuration des indexs
+	 * @param userRestrictionFieldsOpt the fields a user may restrict a search on, by typing field:value, comma separated ("" for none) ; the fields of the index by default
 	 */
 	@Inject
 	public ESEmbeddedSearchServicesPlugin(

@@ -125,7 +125,7 @@ public abstract class AsbtractESSearchRequestBuilder<R, S, T extends AsbtractESS
 		return userRestrictionFieldsOpt.map(fields -> Arrays.stream(fields.split(","))
 				.map(String::trim)
 				.filter(field -> !field.isEmpty())
-				.collect(Collectors.toSet()));
+				.collect(Collectors.toUnmodifiableSet()));
 	}
 
 	/**

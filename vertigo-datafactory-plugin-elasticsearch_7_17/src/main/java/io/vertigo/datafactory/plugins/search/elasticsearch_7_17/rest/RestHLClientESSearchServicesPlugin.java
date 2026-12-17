@@ -131,6 +131,7 @@ public final class RestHLClientESSearchServicesPlugin implements SearchServicesP
 	 * @param defaultMaxRows Nombre de lignes
 	 * @param codecManager Manager de codec
 	 * @param configFile Fichier de configuration des indexs
+	 * @param userRestrictionFieldsOpt the fields a user may restrict a search on, by typing field:value, comma separated ("" for none) ; the fields of the index by default
 	 * @param resourceManager Manager des resources
 	 */
 	@Inject

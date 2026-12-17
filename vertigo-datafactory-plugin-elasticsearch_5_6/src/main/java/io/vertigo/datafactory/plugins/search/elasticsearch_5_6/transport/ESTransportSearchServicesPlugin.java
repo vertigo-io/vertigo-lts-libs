@@ -63,6 +63,7 @@ public final class ESTransportSearchServicesPlugin extends AbstractESSearchServi
 	 * @param clusterName : nom du cluster à rejoindre
 	 * @param nodeNameOpt : nom du node
 	 * @param configFile fichier de configuration des index
+	 * @param userRestrictionFieldsOpt the fields a user may restrict a search on, by typing field:value, comma separated ("" for none) ; the fields of the index by default
 	 * @param resourceManager Manager d'accès aux ressources
 	 */
 	@Inject
