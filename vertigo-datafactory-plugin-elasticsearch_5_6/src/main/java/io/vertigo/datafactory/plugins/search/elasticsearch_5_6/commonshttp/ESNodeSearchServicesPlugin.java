@@ -60,6 +60,7 @@ public final class ESNodeSearchServicesPlugin extends AbstractESSearchServicesPl
 	 * @param rowsPerQuery Liste des indexes
 	 * @param clusterName : nom du cluster à rejoindre
 	 * @param configFile fichier de configuration des index
+	 * @param userRestrictionFieldsOpt the fields a user may restrict a search on, by typing field:value, comma separated ("" for none) ; the fields of the index by default
 	 * @param nodeNameOpt : nom du node
 	 * @param codecManager Manager des codecs
 	 * @param resourceManager Manager d'accès aux ressources

@@ -161,8 +161,9 @@ final class ESStatement<K extends KeyConcept, I extends DataObject> {
 			final long deleted = response.getDeleted();
 			LOGGER.debug("Removed {} elements", deleted);
 		} catch (final SearchPhaseExecutionException e) {
-			//the user sees a syntax error : the developer sees the query (its query pattern and the criteria of the user)
-			LOGGER.warn("Search query refused by ElasticSearch on {} : {}", indexName, e.getDetailedMessage());
+			//the user sees a syntax error ; the detailed message holds the query (its query pattern and the criteria typed by the user) : in debug only
+			LOGGER.warn("Search query refused by ElasticSearch on {} (syntax error, the query is logged in debug)", indexName);
+			LOGGER.debug("Search query refused by ElasticSearch on {} : {}", indexName, e.getDetailedMessage());
 			final VUserException vue = new VUserException(SearchResource.DATAFACTORY_SEARCH_QUERY_SYNTAX_ERROR);
 			vue.initCause(e);
 			throw vue;
@@ -200,14 +201,15 @@ final class ESStatement<K extends KeyConcept, I extends DataObject> {
 				.withSearchQuery(searchQuery)
 				.withListState(listState, defaultMaxRows)
 				.build();
-		LOGGER.info("loadList {}", searchRequestBuilder);
+		LOGGER.debug("loadList {}", searchRequestBuilder); //the query holds the criteria typed by the user
 		try {
 			final SearchResponse queryResponse = searchRequestBuilder.execute().actionGet();
 			return new ESFacetedQueryResultBuilder(esDocumentCodec, indexDefinition, queryResponse, searchQuery)
 					.build();
 		} catch (final SearchPhaseExecutionException e) {
-			//the user sees a syntax error : the developer sees the query (its query pattern and the criteria of the user)
-			LOGGER.warn("Search query refused by ElasticSearch on {} : {}", indexName, e.getDetailedMessage());
+			//the user sees a syntax error ; the detailed message holds the query (its query pattern and the criteria typed by the user) : in debug only
+			LOGGER.warn("Search query refused by ElasticSearch on {} (syntax error, the query is logged in debug)", indexName);
+			LOGGER.debug("Search query refused by ElasticSearch on {} : {}", indexName, e.getDetailedMessage());
 			final VUserException vue = new VUserException(SearchResource.DATAFACTORY_SEARCH_QUERY_SYNTAX_ERROR);
 			vue.initCause(e);
 			throw vue;
