@@ -1,15 +1,13 @@
 Version history
 ===============
 
-Running 4.6.0-SNAPSHOT - 2027-XX-XX
+Release 4.6.0 - 2026/12/18
 ----------------------
 [Migration help](https://github.com/vertigo-io/vertigo/wiki/Vertigo-Migration-Guide#from-450-to-460)
 
 * **[DataFactory][ES7_17][ES5_6] A `field:value` typed by the user is a filter on a field of the index, or on the fields of the new param `userRestrictionFields` of the search plugins, as in vertigo-libs 4.6.0**
 * [DataFactory][ES7_17][ES5_6] The value of a selected term facet is searched as a phrase, its `\` and `"` escaped, as in vertigo-libs 4.6.0 : a facet value holding a `"` selects its documents
 * [DataFactory][ES7_17][ES5_6] A search query refused by ElasticSearch is logged as a warning, the user still gets the syntax error message ; the search queries are logged in debug, with the criteria typed by the user (they were in info)
-
-more to come :)
 
 
 Release 4.5.0 - 2026/11/24
